@@ -16,8 +16,8 @@ Validado contra a versão Python:
 
 | Teste | Resultado |
 |---|---|
-| 1.456 casas de validação (`local/dataset/val`) | **99,45%** de acurácia, igual ao Python |
-| 15 tabuleiros de teste (diagramas, prints, posts) | **Grade e FEN idênticos** nos 15 |
+| 1.456 casas de validação (`local/dataset/val`) | **99,66%** de acurácia, igual ao Python |
+| 12 tabuleiros de teste (diagramas, prints, posts) | **Grade e FEN idênticos** nos 12 |
 | Inferência de um tabuleiro (64 casas, 8 threads) | ~50 ms (Python + ONNX Runtime: ~43 ms) |
 | Escaneamento completo de tabuleiro recortado | ~55–70 ms (Python: ~110–220 ms) |
 | Escaneamento com busca na cena (tabuleiro dentro de um print) | ~250–400 ms (Python: ~780–1.500 ms) |

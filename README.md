@@ -15,8 +15,8 @@ Validated against the Python implementation:
 
 | Check | Result |
 |---|---|
-| 1,456 validation tiles (`local/dataset/val`) | **99.45 %** accuracy — same as Python |
-| 15 test boards (diagrams, screenshots, social posts) | **Identical grid lines and FEN** for all 15 |
+| 1,456 validation tiles (`local/dataset/val`) | **99.66 %** accuracy — same as Python |
+| 12 test boards (diagrams, screenshots, social posts) | **Identical grid lines and FEN** for all 12 |
 | Inference, one board (64 squares, 8 threads) | ~50 ms (Python + ONNX Runtime: ~43 ms) |
 | Full scan of a cropped board | ~55–70 ms (Python: ~110–220 ms) |
 | Full scan with scene search (board inside a screenshot) | ~250–400 ms (Python: ~780–1,500 ms) |
