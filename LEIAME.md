@@ -10,6 +10,10 @@ sem OpenCV, sem TensorFlow e sem DLL. O resultado é um executável único, com 
 Foi feito para ser usado como **biblioteca** (por exemplo, pelo [cbvault](https://github.com/itshak/cbvault)) e também
 traz uma pequena **CLI** (programa de linha de comando).
 
+O modelo embutido também está publicado no Hugging Face (a principal plataforma de modelos de IA abertos):
+[tuliovianna/chess-diagram-to-fen](https://huggingface.co/tuliovianna/chess-diagram-to-fen), com o arquivo ONNX, a lista de classes e um
+*model card* detalhado em inglês (arquitetura, dados de treino, acurácia por classe).
+
 ## Situação
 
 Validado contra a versão Python:

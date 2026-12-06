@@ -9,6 +9,9 @@ same vision pipeline, no OpenCV, no TensorFlow, no DLL — a single executable w
 It is meant to be used as a **library** (e.g. by [cbvault](https://github.com/itshak/cbvault)) and also ships a small
 **CLI**.
 
+The embedded model is also published on Hugging Face: [tuliovianna/chess-diagram-to-fen](https://huggingface.co/tuliovianna/chess-diagram-to-fen)
+(ONNX file, class list and a detailed model card with architecture, training data and per-class accuracy).
+
 ## Status
 
 Validated against the Python implementation:
