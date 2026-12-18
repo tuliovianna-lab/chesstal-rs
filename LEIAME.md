@@ -1,5 +1,9 @@
 # ChessTal (Rust) — diagrama de xadrez → FEN
 
+[![crates.io](https://img.shields.io/crates/v/chesstal.svg)](https://crates.io/crates/chesstal)
+[![docs.rs](https://img.shields.io/docsrs/chesstal)](https://docs.rs/chesstal)
+[![License: MIT](https://img.shields.io/crates/l/chesstal.svg)](https://github.com/tuliovianna-lab/chesstal-rs/blob/main/LICENSE)
+
 > 🇺🇸 Read in English: [README.md](README.md)
 
 Reconhece o tabuleiro de xadrez numa imagem (diagramas impressos, prints de tela, posts de redes sociais) e devolve a
@@ -13,6 +17,9 @@ traz uma pequena **CLI** (programa de linha de comando).
 O modelo embutido também está publicado no Hugging Face (a principal plataforma de modelos de IA abertos):
 [tuliovianna/chess-diagram-to-fen](https://huggingface.co/tuliovianna/chess-diagram-to-fen), com o arquivo ONNX, a lista de classes e um
 *model card* detalhado em inglês (arquitetura, dados de treino, acurácia por classe).
+
+A biblioteca está publicada no [crates.io](https://crates.io/crates/chesstal) (o repositório oficial de pacotes do Rust),
+com a documentação da API no [docs.rs](https://docs.rs/chesstal).
 
 ## Limitações
 

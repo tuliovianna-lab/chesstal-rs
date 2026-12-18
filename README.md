@@ -1,5 +1,9 @@
 # ChessTal: chess image to FEN in Rust
 
+[![crates.io](https://img.shields.io/crates/v/chesstal.svg)](https://crates.io/crates/chesstal)
+[![docs.rs](https://img.shields.io/docsrs/chesstal)](https://docs.rs/chesstal)
+[![License: MIT](https://img.shields.io/crates/l/chesstal.svg)](https://github.com/tuliovianna-lab/chesstal-rs/blob/main/LICENSE)
+
 > 🇧🇷 Leia em português: [LEIAME.md](https://github.com/tuliovianna-lab/chesstal-rs/blob/main/LEIAME.md)
 
 **Convert a chess diagram or screenshot to FEN.** ChessTal finds the chessboard in an image (printed diagrams from books
@@ -9,7 +13,8 @@ FEN string. Think of it as OCR for chess diagrams.
 - **Pure Rust:** no OpenCV, no ONNX Runtime, no Python and no DLL to ship.
 - **Model included:** the neural network (CNN) is embedded in the crate, so it works offline.
 - **Finds the board by itself**, even inside a screenshot with banners and text.
-- **Library and command-line tool.**
+- **Library and command-line tool**, published on [crates.io](https://crates.io/crates/chesstal) with API docs on
+  [docs.rs](https://docs.rs/chesstal).
 
 ```bash
 cargo add chesstal --no-default-features   # as a library
