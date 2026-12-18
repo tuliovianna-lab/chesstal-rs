@@ -43,6 +43,8 @@ Validado contra a versão Python:
 
 ```
 chesstal-rs/
+├── .github/workflows/
+│   └── release.yml       # Testa e publica no crates.io quando uma tag de versão é enviada
 ├── Cargo.toml            # Manifesto do pacote (biblioteca + CLI opcional, na feature `cli`)
 ├── CHANGELOG.md          # Notas de cada versão (em inglês)
 ├── models/
@@ -132,6 +134,15 @@ cargo clippy --all-targets -- -D warnings
 cargo test --release
 cargo run --release --example bench_infer
 ```
+
+### Como publicar uma versão
+
+1. Suba a versão no `Cargo.toml` e no `Cargo.lock` e acrescente uma entrada no `CHANGELOG.md`.
+2. Envie a `main` e depois a tag correspondente: `git tag -a v0.1.3 -m "v0.1.3"` e `git push origin v0.1.3`.
+
+A tag dispara o `.github/workflows/release.yml`, que roda os testes e publica no crates.io. Uma versão publicada não
+pode ser apagada, só marcada como "yanked" (desaconselhada para projetos novos). Para rodar os testes sem publicar,
+inicie o workflow à mão na aba Actions.
 
 ## Licença
 

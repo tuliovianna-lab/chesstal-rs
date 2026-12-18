@@ -50,6 +50,8 @@ Validated against the Python implementation:
 
 ```
 chesstal-rs/
+├── .github/workflows/
+│   └── release.yml       # Checks the crate and publishes it to crates.io when a version tag is pushed
 ├── Cargo.toml            # Package manifest (library + optional CLI behind the `cli` feature)
 ├── CHANGELOG.md          # Release notes
 ├── models/
@@ -139,6 +141,14 @@ cargo clippy --all-targets -- -D warnings
 cargo test --release
 cargo run --release --example bench_infer
 ```
+
+### Releasing
+
+1. Update the version in `Cargo.toml` and `Cargo.lock`, and add an entry to `CHANGELOG.md`.
+2. Push `main`, then push the matching tag: `git tag -a v0.1.3 -m "v0.1.3"` and `git push origin v0.1.3`.
+
+The tag starts `.github/workflows/release.yml`, which runs the checks and publishes to crates.io. A published version
+cannot be deleted, only yanked. To run the checks without publishing, start the workflow by hand from the Actions tab.
 
 ## License
 

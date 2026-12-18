@@ -1,6 +1,6 @@
 [package]
 name = "chesstal"
-version = "0.1.2"
+version = "0.1.3"
 edition = "2024"
 rust-version = "1.91"
 license = "MIT"
@@ -9,7 +9,7 @@ repository = "https://github.com/tuliovianna-lab/chesstal-rs"
 readme = "README.md"
 categories = ["computer-vision", "games", "command-line-utilities"]
 keywords = ["chess", "fen", "ocr", "chessboard", "image-recognition"]
-exclude = ["/LEIAME.md", "/rust-toolchain.toml", "/rustfmt.toml", "/.gitignore"]
+exclude = ["/.github/", "/LEIAME.md", "/rust-toolchain.toml", "/rustfmt.toml", "/.gitignore"]
 
 [dependencies]
 clap = { version = "4.6.10", features = ["derive"], optional = true }
