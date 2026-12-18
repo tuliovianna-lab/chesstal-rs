@@ -1,5 +1,5 @@
-# Build do Cargo
+# Cargo build output
 /target/
 
-# Dados locais e privados (imagens de teste, saídas)
+# Local, private data (test images, outputs)
 /local/

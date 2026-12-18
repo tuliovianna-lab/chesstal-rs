@@ -1,14 +1,15 @@
 [package]
 name = "chesstal"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
-rust-version = "1.88"
+rust-version = "1.91"
 license = "MIT"
-description = "Recognizes chess boards in images (diagrams, screenshots) and outputs FEN — pure-Rust port of ChessTal"
+description = "Chess image to FEN: recognize chess positions from screenshots and printed diagrams (chessboard OCR). Pure Rust with an embedded ONNX model, no OpenCV or ONNX Runtime needed"
 repository = "https://github.com/tuliovianna-lab/chesstal-rs"
 readme = "README.md"
-categories = ["computer-vision", "games"]
-keywords = ["chess", "fen", "ocr", "onnx", "diagram"]
+categories = ["computer-vision", "games", "command-line-utilities"]
+keywords = ["chess", "fen", "ocr", "chessboard", "image-recognition"]
+exclude = ["/LEIAME.md", "/rust-toolchain.toml", "/rustfmt.toml", "/.gitignore"]
 
 [dependencies]
 clap = { version = "4.6.10", features = ["derive"], optional = true }
@@ -17,7 +18,7 @@ serde_json = "1.0.154"
 tract-onnx = { version = "0.23.11", default-features = false }
 
 [features]
-# A CLI (executável `chesstal`). Quem só usa a biblioteca pode desligar:
+# The CLI (`chesstal` executable). Library users can turn it off:
 # chesstal = { ..., default-features = false }
 default = ["cli"]
 cli = ["dep:clap"]

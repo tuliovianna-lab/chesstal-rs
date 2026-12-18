@@ -1,4 +1,4 @@
-//! CLI do ChessTal: escaneia diagramas e imprime o FEN.
+//! ChessTal CLI: scans diagrams and prints the FEN.
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -8,7 +8,7 @@ use chesstal::{FenFields, Image, Level, PieceRecognizer, imaging::to_gray};
 use clap::{Parser, Subcommand};
 
 #[derive(Parser)]
-#[command(name = "chesstal", version, about = "Reconhece tabuleiros de xadrez em imagens e gera o FEN")]
+#[command(name = "chesstal", version, about = "Recognizes chess boards in images and outputs the FEN")]
 struct Cli {
     #[command(subcommand)]
     command: Command,
@@ -16,33 +16,33 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Escaneia uma ou mais imagens (ou pastas) e imprime o FEN de cada uma.
+    /// Scan one or more images (or folders) and print the FEN of each one.
     Scan {
-        /// Arquivos de imagem ou pastas (PNG, JPEG, WebP).
+        /// Image files or folders (PNG, JPEG, WebP).
         paths: Vec<PathBuf>,
-        /// De quem é a vez: w (brancas) ou b (pretas).
+        /// Side to move: w (White) or b (Black).
         #[arg(long, default_value = "w")]
         turn: String,
-        /// Direitos de roque (ex.: KQkq) ou "-".
+        /// Castling rights (e.g. KQkq) or "-".
         #[arg(long, default_value = "-")]
         castling: String,
-        /// Casa de en passant (ex.: e3) ou "-".
+        /// En passant square (e.g. e3) or "-".
         #[arg(long, default_value = "-")]
         en_passant: String,
-        /// Saída em JSON (uma linha por imagem), com a grade e o nível usado.
+        /// JSON output (one line per image), with the grid and the level used.
         #[arg(long)]
         json: bool,
     },
-    /// Mede a acurácia da CNN numa pasta de casas separadas por classe (ex.: local/dataset/val).
+    /// Measure the CNN accuracy on a folder of squares sorted by class.
     Eval {
-        /// Pasta com uma subpasta por classe (wp, bk, empty...).
+        /// Folder with one subfolder per class (wp, bk, empty...).
         dir: PathBuf,
     },
 }
 
 const IMAGE_EXTS: [&str; 4] = ["png", "jpg", "jpeg", "webp"];
 
-/// Expande pastas na lista de imagens (sem recursão), em ordem alfabética.
+/// Expands folders into their images (not recursive), in alphabetical order.
 fn collect_images(paths: &[PathBuf]) -> Vec<PathBuf> {
     let mut out = Vec::new();
     for p in paths {
@@ -93,7 +93,7 @@ fn run_scan(paths: &[PathBuf], fields: &FenFields, json: bool) -> Result<bool, B
             }
             Err(e) => {
                 all_ok = false;
-                eprintln!("erro em {}: {e}", path.display());
+                eprintln!("error in {}: {e}", path.display());
             }
         }
     }
@@ -116,14 +116,14 @@ fn run_eval(dir: &Path) -> Result<(), Box<dyn std::error::Error>> {
     }
     let start = Instant::now();
     let mut hits = 0usize;
-    // Lotes de 64 casas, o tamanho de um tabuleiro.
+    // Batches of 64 squares, the size of one board.
     for (chunk, labels) in squares.chunks(64).zip(truth.chunks(64)) {
         let names = recognizer.classify_names(chunk)?;
         hits += names.iter().zip(labels).filter(|(p, t)| *p == t).count();
     }
     let secs = start.elapsed().as_secs_f64();
     println!(
-        "casas: {} | acertos: {} | acurácia: {:.4}% | inferência: {:.2}s ({:.1} ms por tabuleiro de 64 casas)",
+        "squares: {} | correct: {} | accuracy: {:.4}% | inference: {:.2}s ({:.1} ms per 64-square board)",
         squares.len(),
         hits,
         100.0 * hits as f64 / squares.len() as f64,
@@ -143,7 +143,7 @@ fn main() -> ExitCode {
         Command::Eval { dir } => run_eval(&dir).map(|()| ExitCode::SUCCESS),
     };
     result.unwrap_or_else(|e| {
-        eprintln!("erro: {e}");
+        eprintln!("error: {e}");
         ExitCode::FAILURE
     })
 }

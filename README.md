@@ -1,13 +1,30 @@
-# ChessTal (Rust) — chess diagram → FEN
+# ChessTal: chess image to FEN in Rust
 
-> 🇧🇷 Leia em português: [LEIAME.md](LEIAME.md)
+> 🇧🇷 Leia em português: [LEIAME.md](https://github.com/tuliovianna-lab/chesstal-rs/blob/main/LEIAME.md)
 
-Recognizes a chess board in an image (printed diagrams, screenshots, social-media posts) and returns the position as a
-FEN string. This is the **pure-Rust port** of [ChessTal](https://github.com/tuliovianna-lab/chesstal) (Python): same CNN,
-same vision pipeline, no OpenCV, no TensorFlow, no DLL — a single executable with the model embedded.
+**Convert a chess diagram or screenshot to FEN.** ChessTal finds the chessboard in an image (printed diagrams from books
+and PDFs, screenshots from chess.com or Lichess, social-media posts), recognizes the pieces and returns the position as a
+FEN string. Think of it as OCR for chess diagrams.
 
-It is meant to be used as a **library** (e.g. by [cbvault](https://github.com/itshak/cbvault)) and also ships a small
-**CLI**.
+- **Pure Rust:** no OpenCV, no ONNX Runtime, no Python and no DLL to ship.
+- **Model included:** the neural network (CNN) is embedded in the crate, so it works offline.
+- **Finds the board by itself**, even inside a screenshot with banners and text.
+- **Library and command-line tool.**
+
+```bash
+cargo add chesstal --no-default-features   # as a library
+cargo install chesstal                     # as a command-line tool
+chesstal scan diagram.png
+```
+
+This is the Rust port of [ChessTal](https://github.com/tuliovianna-lab/chesstal) (Python), with the same CNN and the same
+vision pipeline.
+
+## Limitations
+
+- It reads flat, 2D boards. Photos of a physical board taken at an angle are not supported.
+- The board is read with White at the bottom (top-left square = a8).
+- An image does not show the side to move, castling rights or en passant: set them through `FenFields` or the CLI options.
 
 The embedded model is also published on Hugging Face: [tuliovianna/chess-diagram-to-fen](https://huggingface.co/tuliovianna/chess-diagram-to-fen)
 (ONNX file, class list and a detailed model card with architecture, training data and per-class accuracy).
@@ -29,6 +46,7 @@ Validated against the Python implementation:
 ```
 chesstal-rs/
 ├── Cargo.toml            # Package manifest (library + optional CLI behind the `cli` feature)
+├── CHANGELOG.md          # Release notes
 ├── models/
 │   ├── modelo_cnn.onnx   # The CNN, exported by ChessTal's train/export_onnx.py (embedded at build time)
 │   └── classes_cnn.json  # Class names, in the model's output order (embedded at build time)
@@ -60,11 +78,13 @@ chesstal-rs/
 
 ## Building
 
-Requires Rust 1.88+ (`rustup` stable).
+Requires Rust 1.91+ (`rustup` stable).
 
 ```bash
 cargo build --release
 ```
+
+To install the CLI from crates.io instead: `cargo install chesstal`.
 
 The executable is `target/release/chesstal` (`chesstal.exe` on Windows). It has no runtime dependencies.
 
@@ -86,7 +106,7 @@ chesstal eval path/to/dataset/val
 
 ```toml
 [dependencies]
-chesstal = { git = "https://github.com/tuliovianna-lab/chesstal-rs", default-features = false }
+chesstal = { version = "0.1", default-features = false }
 ```
 
 `default-features = false` leaves the CLI (and `clap`) out.
@@ -95,7 +115,7 @@ chesstal = { git = "https://github.com/tuliovianna-lab/chesstal-rs", default-fea
 let recognizer = chesstal::PieceRecognizer::new()?;   // load once, reuse
 let scan = chesstal::scan_path("diagram.png", &recognizer)?;
 println!("{}", scan.fen(&chesstal::FenFields::default()));
-// scan.squares: [Option<char>; 64] from a8 to h1; scan.grid / scan.level / scan.score for diagnostics
+// scan.squares: the 64 squares from a8 to h1; scan.grid / scan.level / scan.score for diagnostics
 ```
 
 `PieceRecognizer::with_threads(n)` sets how many cores inference uses. Threads are scoped per call — no global pool,

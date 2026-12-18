@@ -1,48 +1,48 @@
-//! Primitivas de imagem: tons de cinza, recorte e redimensionamento.
+//! Image primitives: grayscale, cropping and resizing.
 //!
-//! Reproduz, em Rust puro, as operações do OpenCV que o ChessTal Python usa:
+//! Reproduces, in pure Rust, the OpenCV operations that the Python ChessTal uses:
 //! - `cvtColor(BGR2GRAY)` → [`to_gray`]
-//! - `resize(INTER_AREA)` → [`resize_area`] (média por área, para REDUZIR)
-//! - `resize(INTER_LANCZOS4)` → [`resize_lanczos4`] (janela de 8 amostras, para AMPLIAR)
+//! - `resize(INTER_AREA)` → [`resize_area`] (area average, for SHRINKING)
+//! - `resize(INTER_LANCZOS4)` → [`resize_lanczos4`] (8-sample window, for ENLARGING)
 //!
-//! As fórmulas seguem as do OpenCV (mesmo mapeamento de coordenadas, mesmos
-//! pesos e arredondamento final para o inteiro mais próximo), para que as casas
-//! cheguem à CNN como no treino.
+//! The formulas follow OpenCV (same coordinate mapping, same weights and final
+//! rounding to the nearest integer), so that squares reach the CNN as they did in
+//! training.
 
-/// Imagem com `channels` canais de 8 bits, linha a linha (row-major).
+/// An image with `channels` 8-bit channels, stored row by row (row-major).
 #[derive(Clone, Debug)]
 pub struct Image {
-    /// Largura em pixels.
+    /// Width in pixels.
     pub width: usize,
-    /// Altura em pixels.
+    /// Height in pixels.
     pub height: usize,
-    /// Canais por pixel (1 = cinza, 3 = cor).
+    /// Channels per pixel (1 = gray, 3 = color).
     pub channels: usize,
-    /// Os pixels, `height * width * channels` bytes.
+    /// The pixels, `height * width * channels` bytes.
     pub data: Vec<u8>,
 }
 
 impl Image {
-    /// Cria uma imagem preenchida com zeros.
+    /// Creates an image filled with zeros.
     pub fn new(width: usize, height: usize, channels: usize) -> Self {
         Self { width, height, channels, data: vec![0; width * height * channels] }
     }
 
-    /// Converte uma imagem do crate `image` em RGB de 3 canais (o alfa é descartado,
-    /// como faz o `cv2.imread`).
+    /// Converts an image from the `image` crate to 3-channel RGB (alpha is dropped,
+    /// as `cv2.imread` does).
     pub fn from_dynamic(img: &image::DynamicImage) -> Self {
         let rgb = img.to_rgb8();
         let (w, h) = rgb.dimensions();
         Self { width: w as usize, height: h as usize, channels: 3, data: rgb.into_raw() }
     }
 
-    /// Valor do canal `c` no pixel (x, y).
+    /// The value of channel `c` at pixel (x, y).
     #[inline]
     pub fn at(&self, x: usize, y: usize, c: usize) -> u8 {
         self.data[(y * self.width + x) * self.channels + c]
     }
 
-    /// Recorta o retângulo [x1, x2) × [y1, y2). Os limites são cortados à imagem.
+    /// Crops the rectangle [x1, x2) × [y1, y2). The far bounds are clamped to the image.
     pub fn crop(&self, x1: usize, y1: usize, x2: usize, y2: usize) -> Self {
         let x2 = x2.min(self.width);
         let y2 = y2.min(self.height);
@@ -57,39 +57,39 @@ impl Image {
     }
 }
 
-/// Converte RGB em cinza com os pesos do OpenCV (0,299 R + 0,587 G + 0,114 B).
+/// Converts RGB to gray with the OpenCV weights (0.299 R + 0.587 G + 0.114 B).
 pub fn to_gray(img: &Image) -> Image {
     if img.channels == 1 {
         return img.clone();
     }
     let mut out = Image::new(img.width, img.height, 1);
     for (dst, px) in out.data.iter_mut().zip(img.data.chunks_exact(img.channels)) {
-        // Mesma aritmética de ponto fixo do OpenCV (14 bits): R*4899 + G*9617 + B*1868.
+        // Same fixed-point arithmetic as OpenCV (14 bits): R*4899 + G*9617 + B*1868.
         let v = u32::from(px[0]) * 4899 + u32::from(px[1]) * 9617 + u32::from(px[2]) * 1868;
         *dst = ((v + (1 << 13)) >> 14) as u8;
     }
     out
 }
 
-/// Arredonda como o Python 3 e o `cvRound`: metade para o par mais próximo.
+/// Rounds like Python 3 and `cvRound`: half to the nearest even number.
 #[inline]
 pub fn round_even(x: f64) -> f64 {
     x.round_ties_even()
 }
 
-/// Converte para u8 como o `saturate_cast<uchar>` do OpenCV.
+/// Converts to u8 like OpenCV's `saturate_cast<uchar>`.
 #[inline]
 fn saturate_u8(x: f64) -> u8 {
     round_even(x).clamp(0.0, 255.0) as u8
 }
 
-/// Pesos de uma dimensão: para cada pixel de saída, a lista (índice de origem, peso).
+/// Weights for one dimension: for each output pixel, the list of (source index, weight).
 type Taps = Vec<Vec<(usize, f64)>>;
 
-/// Aplica pesos separáveis: primeiro na horizontal, depois na vertical (como o OpenCV).
+/// Applies separable weights: first horizontally, then vertically (like OpenCV).
 fn resample(img: &Image, new_w: usize, new_h: usize, xtaps: &Taps, ytaps: &Taps) -> Image {
     let c = img.channels;
-    // Passo horizontal: altura original × nova largura, em ponto flutuante.
+    // Horizontal pass: original height × new width, in floating point.
     let mut tmp = vec![0.0f64; img.height * new_w * c];
     for y in 0..img.height {
         let src_row = &img.data[y * img.width * c..(y + 1) * img.width * c];
@@ -103,7 +103,7 @@ fn resample(img: &Image, new_w: usize, new_h: usize, xtaps: &Taps, ytaps: &Taps)
             }
         }
     }
-    // Passo vertical, com o arredondamento só no fim.
+    // Vertical pass, rounding only at the end.
     let mut out = Image::new(new_w, new_h, c);
     for (y, taps) in ytaps.iter().enumerate() {
         for x in 0..new_w {
@@ -119,7 +119,7 @@ fn resample(img: &Image, new_w: usize, new_h: usize, xtaps: &Taps, ytaps: &Taps)
     out
 }
 
-/// Pesos do INTER_AREA para reduzir `src` pixels a `dst` (cada saída = média da área coberta).
+/// INTER_AREA weights to shrink `src` pixels to `dst` (each output = average of the covered area).
 fn area_taps(src: usize, dst: usize) -> Taps {
     let scale = src as f64 / dst as f64;
     (0..dst)
@@ -144,14 +144,14 @@ fn area_taps(src: usize, dst: usize) -> Taps {
         .collect()
 }
 
-/// Redimensiona pela média de área (INTER_AREA). Use só para REDUZIR a imagem.
+/// Resizes by area average (INTER_AREA). Use it only to SHRINK an image.
 pub fn resize_area(img: &Image, new_w: usize, new_h: usize) -> Image {
     let xt = area_taps(img.width, new_w);
     let yt = area_taps(img.height, new_h);
     resample(img, new_w, new_h, &xt, &yt)
 }
 
-/// `sinc(t) * sinc(t / 4)`: o núcleo de Lanczos com a = 4.
+/// `sinc(t) * sinc(t / 4)`: the Lanczos kernel with a = 4.
 fn lanczos4(t: f64) -> f64 {
     if t.abs() < 1e-12 {
         return 1.0;
@@ -160,7 +160,7 @@ fn lanczos4(t: f64) -> f64 {
     (pt.sin() / pt) * ((pt / 4.0).sin() / (pt / 4.0))
 }
 
-/// Pesos do INTER_LANCZOS4: 8 amostras ao redor do ponto, sem alargar a janela.
+/// INTER_LANCZOS4 weights: 8 samples around the point, without widening the window.
 fn lanczos4_taps(src: usize, dst: usize) -> Taps {
     let scale = src as f64 / dst as f64;
     (0..dst)
@@ -169,7 +169,7 @@ fn lanczos4_taps(src: usize, dst: usize) -> Taps {
             let sx = fx.floor();
             let frac = fx - sx;
             if frac < f64::from(f32::EPSILON) {
-                // Cai exatamente sobre um pixel de origem: copia-o.
+                // Lands exactly on a source pixel: copy it.
                 let i = (sx as isize).clamp(0, src as isize - 1) as usize;
                 return vec![(i, 1.0)];
             }
@@ -188,14 +188,14 @@ fn lanczos4_taps(src: usize, dst: usize) -> Taps {
         .collect()
 }
 
-/// Redimensiona com Lanczos de 8 amostras (INTER_LANCZOS4). Ideal para AMPLIAR.
+/// Resizes with 8-sample Lanczos (INTER_LANCZOS4). Best for ENLARGING.
 pub fn resize_lanczos4(img: &Image, new_w: usize, new_h: usize) -> Image {
     let xt = lanczos4_taps(img.width, new_w);
     let yt = lanczos4_taps(img.height, new_h);
     resample(img, new_w, new_h, &xt, &yt)
 }
 
-/// Mediana como o `numpy.median` (média dos dois do meio quando a contagem é par).
+/// Median like `numpy.median` (average of the middle two when the count is even).
 pub fn median(values: &mut [f64]) -> f64 {
     if values.is_empty() {
         return f64::NAN;
@@ -205,7 +205,7 @@ pub fn median(values: &mut [f64]) -> f64 {
     if n % 2 == 1 { values[n / 2] } else { (values[n / 2 - 1] + values[n / 2]) / 2.0 }
 }
 
-/// Média e desvio-padrão populacional (como `numpy.mean` / `numpy.std`).
+/// Mean and population standard deviation (like `numpy.mean` / `numpy.std`).
 pub fn mean_std(values: &[f64]) -> (f64, f64) {
     let n = values.len() as f64;
     let mean = values.iter().sum::<f64>() / n;

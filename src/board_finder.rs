@@ -1,20 +1,20 @@
-//! Localização do tabuleiro em cenas compostas (Nível 2) e a métrica de alternância.
+//! Board location in busy scenes (Level 2) and the alternation metric.
 //!
-//! Porte do `board_finder.py`. Um tabuleiro tem uma assinatura única: uma região
-//! grande de duas cores sólidas que se alternam. Acham-se essas duas cores
-//! (k-means), monta-se um mapa +1 / -1 / 0 e procura-se a região que mais "vibra"
-//! como um xadrez (filtro casado). Depois refina-se a grade maximizando a própria
-//! alternância. Tudo numa imagem reduzida (~220 px) por desempenho.
+//! Port of `board_finder.py`. A board has a unique signature: a large region of two
+//! alternating solid colors. Find those two colors (k-means), build a +1 / -1 / 0 map
+//! and look for the region that responds most strongly to a checkerboard (matched
+//! filter). Then refine the grid by maximizing the alternation itself. All of this runs
+//! on a reduced image (~220 px) for speed.
 
 use crate::imaging::{Image, mean_std, median, resize_area, round_even, to_gray};
 
-/// As 9 linhas horizontais e as 9 verticais da grade, em pixels.
+/// The 9 horizontal and 9 vertical grid lines, in pixels.
 pub type Grid = ([usize; 9], [usize; 9]);
 
-/// Lado (em px) da imagem reduzida usada na localização.
+/// Side (in px) of the reduced image used to locate the board.
 const WORK_PX: f64 = 220.0;
 
-/// Cor de fundo de uma casa: mediana das medianas dos 4 cantos (onde quase nunca há peça).
+/// Background color of a square: median of the medians of its 4 corners (where a piece rarely reaches).
 fn cell_background(gray: &Image, y1: usize, y2: usize, x1: usize, x2: usize) -> f64 {
     let ch = ((y2 - y1) / 5).max(1);
     let cw = ((x2 - x1) / 5).max(1);
@@ -39,10 +39,10 @@ fn cell_background(gray: &Image, y1: usize, y2: usize, x1: usize, x2: usize) -> 
     if meds.is_empty() { 0.0 } else { median(&mut meds) }
 }
 
-/// Quão "xadrez" é a grade: compara as cores de fundo das casas pares e ímpares.
+/// How much the grid looks like a checkerboard: compares the background colors of even and odd squares.
 ///
-/// Num tabuleiro real, um grupo é claro e o outro escuro → score alto. Numa grade
-/// errada (sobre texto ou banner), os dois grupos se parecem → score baixo.
+/// On a real board one group is light and the other dark → high score. On a wrong grid
+/// (over text or a banner) the two groups look alike → low score.
 pub fn checker_score(gray: &Image, grid: &Grid) -> f64 {
     let (h_lines, v_lines) = grid;
     let mut groups: [Vec<f64>; 2] = [Vec::with_capacity(32), Vec::with_capacity(32)];
@@ -61,7 +61,7 @@ pub fn checker_score(gray: &Image, grid: &Grid) -> f64 {
     (ma - mb).abs() / (sa + sb + 1.0)
 }
 
-/// Gerador pseudoaleatório pequeno e determinístico (SplitMix64) para o k-means++.
+/// Small deterministic pseudorandom generator (SplitMix64) for k-means++.
 struct SplitMix(u64);
 
 impl SplitMix {
@@ -78,9 +78,9 @@ fn dist2(a: &[f32; 3], b: &[f32; 3]) -> f32 {
     (a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)
 }
 
-/// Um k-means com início k-means++: devolve (centros, rótulos, compacidade).
+/// One k-means run with k-means++ seeding: returns (centers, labels, compactness).
 fn kmeans_once(points: &[[f32; 3]], k: usize, rng: &mut SplitMix) -> (Vec<[f32; 3]>, Vec<usize>, f64) {
-    // Início k-means++: cada novo centro é sorteado com chance proporcional à distância².
+    // k-means++ seeding: each new center is drawn with probability proportional to distance².
     let mut centers = vec![points[(rng.next_f64() * points.len() as f64) as usize % points.len()]];
     let mut d2: Vec<f32> = points.iter().map(|p| dist2(p, &centers[0])).collect();
     while centers.len() < k {
@@ -100,7 +100,7 @@ fn kmeans_once(points: &[[f32; 3]], k: usize, rng: &mut SplitMix) -> (Vec<[f32; 
         }
     }
 
-    // Iterações de Lloyd (até 10, ou até os centros se moverem menos de 1,0).
+    // Lloyd iterations (up to 10, or until the centers move less than 1.0).
     let mut labels = vec![0usize; points.len()];
     for _ in 0..10 {
         for (l, p) in labels.iter_mut().zip(points) {
@@ -135,14 +135,14 @@ fn kmeans_once(points: &[[f32; 3]], k: usize, rng: &mut SplitMix) -> (Vec<[f32; 
     (centers, labels, compactness)
 }
 
-/// As 2 cores mais comuns da imagem (as casas do tabuleiro), via k-means com 4 grupos.
+/// The 2 most common colors in the image (the board squares), by k-means with 4 clusters.
 fn two_square_colors(img: &Image) -> ([f32; 3], [f32; 3]) {
     let points: Vec<[f32; 3]> =
         img.data.as_chunks::<3>().0.iter().map(|p| [f32::from(p[0]), f32::from(p[1]), f32::from(p[2])]).collect();
     let mut rng = SplitMix(42);
-    // 3 tentativas, fica a de menor compacidade (como `attempts=3` no OpenCV).
+    // 3 attempts, keeping the lowest compactness (like `attempts=3` in OpenCV).
     let (centers, labels, _) =
-        (0..3).map(|_| kmeans_once(&points, 4, &mut rng)).min_by(|a, b| a.2.total_cmp(&b.2)).expect("três tentativas");
+        (0..3).map(|_| kmeans_once(&points, 4, &mut rng)).min_by(|a, b| a.2.total_cmp(&b.2)).expect("three attempts");
     let mut counts = [0usize; 4];
     for l in labels {
         counts[l] += 1;
@@ -152,7 +152,7 @@ fn two_square_colors(img: &Image) -> ([f32; 3], [f32; 3]) {
     (centers[order[0]], centers[order[1]])
 }
 
-/// Mapa +1 (cor A) / -1 (cor B) / 0 (peça, texto, fundo).
+/// Map: +1 (color A) / -1 (color B) / 0 (piece, text, background).
 fn color_class_map(img: &Image, a: &[f32; 3], b: &[f32; 3]) -> Vec<f64> {
     const THR2: f32 = 30.0 * 30.0;
     img.data
@@ -172,7 +172,7 @@ fn color_class_map(img: &Image, a: &[f32; 3], b: &[f32; 3]) -> Vec<f64> {
         .collect()
 }
 
-/// Imagem integral: `s[(y)*(w+1)+x]` = soma de `m` no retângulo [0,y) × [0,x).
+/// Integral image: `s[(y)*(w+1)+x]` = sum of `m` over the rectangle [0,y) × [0,x).
 fn integral(m: &[f64], w: usize, h: usize) -> Vec<f64> {
     let mut s = vec![0.0; (w + 1) * (h + 1)];
     for y in 0..h {
@@ -185,7 +185,7 @@ fn integral(m: &[f64], w: usize, h: usize) -> Vec<f64> {
     s
 }
 
-/// Soma do retângulo [y0, y1) × [x0, x1) pela imagem integral (limites cortados à imagem).
+/// Sum over the rectangle [y0, y1) × [x0, x1) from the integral image (bounds clamped to the image).
 fn box_sum(s: &[f64], w: usize, h: usize, y0: isize, y1: isize, x0: isize, x1: isize) -> f64 {
     let cy = |v: isize| v.clamp(0, h as isize) as usize;
     let cx = |v: isize| v.clamp(0, w as isize) as usize;
@@ -196,17 +196,17 @@ fn box_sum(s: &[f64], w: usize, h: usize, y0: isize, y1: isize, x0: isize, x1: i
     s[y1 * (w + 1) + x1] - s[y0 * (w + 1) + x1] - s[y1 * (w + 1) + x0] + s[y0 * (w + 1) + x0]
 }
 
-/// |convolução| de `m` com o kernel de xadrez 2s × 2s (modo "same" do SciPy).
+/// |convolution| of `m` with the 2s × 2s checkerboard kernel (SciPy's "same" mode).
 ///
-/// O kernel é feito de 4 blocos s × s de valor ±1, então a convolução sai exata
-/// com 4 somas de retângulo por pixel — sem precisar de FFT.
+/// The kernel is made of 4 blocks of s × s with value ±1, so the convolution is exact
+/// with 4 rectangle sums per pixel, without an FFT.
 fn checker_response(m: &[f64], w: usize, h: usize, s: usize) -> Vec<f64> {
     let si = integral(m, w, h);
     let s = s as isize;
     let mut out = vec![0.0; w * h];
     for y in 0..h as isize {
         for x in 0..w as isize {
-            // Blocos "A" = [p, p+s) e "B" = [p-s, p) em cada eixo; mesmo tipo → +1, misto → -1.
+            // Blocks "A" = [p, p+s) and "B" = [p-s, p) on each axis; same type → +1, mixed → -1.
             let aa = box_sum(&si, w, h, y, y + s, x, x + s);
             let bb = box_sum(&si, w, h, y - s, y, x - s, x);
             let ab = box_sum(&si, w, h, y, y + s, x - s, x);
@@ -217,7 +217,7 @@ fn checker_response(m: &[f64], w: usize, h: usize, s: usize) -> Vec<f64> {
     out
 }
 
-/// Proxy rápido da alternância: reduz a região candidata a 8×8 e compara as paridades.
+/// Fast proxy for the alternation: shrinks the candidate region to 8×8 and compares the parities.
 fn fast_cell_score(gray: &Image, ox: f64, oy: f64, s: f64) -> f64 {
     let (x0, y0) = (ox as isize, oy as isize);
     let x1 = round_even(ox + 8.0 * s) as isize;
@@ -238,10 +238,10 @@ fn fast_cell_score(gray: &Image, ox: f64, oy: f64, s: f64) -> f64 {
     (ma - mb).abs() / (sa + sb + 1.0)
 }
 
-/// Localiza o tabuleiro numa cena composta e devolve a grade em coordenadas da imagem.
+/// Locates the board in a busy scene and returns the grid in image coordinates.
 ///
-/// 1. Grosseiro: filtro casado de xadrez sobre o mapa de cores → tamanho de casa e posição.
-/// 2. Fino: maximiza o proxy de alternância variando origem e tamanho de casa.
+/// 1. Coarse: checkerboard matched filter over the color map → square size and position.
+/// 2. Fine: maximizes the alternation proxy over origin and square size.
 pub fn locate(img: &Image) -> Option<Grid> {
     let (h0, w0) = (img.height, img.width);
     let f = (round_even(h0.max(w0) as f64 / WORK_PX) as usize).max(1);
@@ -249,7 +249,7 @@ pub fn locate(img: &Image) -> Option<Grid> {
     let gray = to_gray(&small);
     let (w, h) = (small.width, small.height);
 
-    // Passo 1 — localização grosseira.
+    // Step 1: coarse location.
     let (ca, cb) = two_square_colors(&small);
     let m = color_class_map(&small, &ca, &cb);
     let mut coarse: Option<(f64, usize, usize, usize)> = None;
@@ -273,7 +273,7 @@ pub fn locate(img: &Image) -> Option<Grid> {
     }
     let (_, cell, cx, cy) = coarse?;
 
-    // Passo 2 — ajuste fino (s de 0,8 a 1,2 vezes a casa, de 0,5 em 0,5, como o np.arange).
+    // Step 2: fine adjustment (s from 0.8 to 1.2 times the square, in 0.5 steps, like np.arange).
     let start = cell as f64 * 0.8;
     let stop = cell as f64 * 1.2 + 0.5;
     let steps = ((stop - start) / 0.5).ceil() as usize;
@@ -302,7 +302,7 @@ pub fn locate(img: &Image) -> Option<Grid> {
 mod tests {
     use super::*;
 
-    /// Tabuleiro sintético 8×8 com casas de `cell` px, deslocado por `off` px dentro de um fundo cinza.
+    /// Synthetic 8×8 board with `cell` px squares, offset by `off` px on a gray background.
     fn synthetic(cell: usize, off: usize, size: usize) -> Image {
         let mut img = Image::new(size, size, 3);
         for y in 0..size {
@@ -332,7 +332,7 @@ mod tests {
     #[test]
     fn locate_finds_an_offset_board() {
         let img = synthetic(20, 40, 260);
-        let (h, v) = locate(&img).expect("tabuleiro");
+        let (h, v) = locate(&img).expect("board");
         for i in 0..9 {
             assert!((h[i] as isize - (40 + 20 * i) as isize).abs() <= 3, "{h:?}");
             assert!((v[i] as isize - (40 + 20 * i) as isize).abs() <= 3, "{v:?}");

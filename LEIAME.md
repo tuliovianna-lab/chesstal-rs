@@ -14,6 +14,12 @@ O modelo embutido também está publicado no Hugging Face (a principal plataform
 [tuliovianna/chess-diagram-to-fen](https://huggingface.co/tuliovianna/chess-diagram-to-fen), com o arquivo ONNX, a lista de classes e um
 *model card* detalhado em inglês (arquitetura, dados de treino, acurácia por classe).
 
+## Limitações
+
+- Lê tabuleiros planos, em 2D. Fotos de um tabuleiro físico, tiradas em ângulo, não são suportadas.
+- O tabuleiro é lido com as brancas embaixo (a casa de cima, à esquerda, é a8).
+- A imagem não mostra de quem é a vez, os roques nem o en passant: informe-os pelo `FenFields` ou pelas opções da CLI.
+
 ## Situação
 
 Validado contra a versão Python:
@@ -31,6 +37,7 @@ Validado contra a versão Python:
 ```
 chesstal-rs/
 ├── Cargo.toml            # Manifesto do pacote (biblioteca + CLI opcional, na feature `cli`)
+├── CHANGELOG.md          # Notas de cada versão (em inglês)
 ├── models/
 │   ├── modelo_cnn.onnx   # A CNN, exportada pelo train/export_onnx.py do ChessTal (embutida na compilação)
 │   └── classes_cnn.json  # Nomes das classes, na ordem das saídas do modelo (embutido na compilação)
@@ -62,11 +69,13 @@ chesstal-rs/
 
 ## Como compilar
 
-Requer Rust 1.88 ou mais novo (`rustup` estável).
+Requer Rust 1.91 ou mais novo (`rustup` estável).
 
 ```bash
 cargo build --release
 ```
+
+Para instalar a CLI direto do crates.io: `cargo install chesstal`.
 
 O executável fica em `target/release/chesstal.exe` e não depende de nada para rodar.
 
@@ -88,7 +97,7 @@ chesstal eval caminho/do/dataset/val
 
 ```toml
 [dependencies]
-chesstal = { git = "https://github.com/tuliovianna-lab/chesstal-rs", default-features = false }
+chesstal = { version = "0.1", default-features = false }
 ```
 
 O `default-features = false` deixa a CLI (e o `clap`) de fora.

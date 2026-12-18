@@ -1,17 +1,17 @@
-//! Geração da notação FEN (porte do `fen_generator.py`).
+//! FEN generation (port of `fen_generator.py`).
 
-/// Campos do FEN além da posição: vez, roque, en passant e contadores.
+/// The FEN fields other than piece placement: side to move, castling, en passant and counters.
 #[derive(Clone, Debug)]
 pub struct FenFields {
-    /// De quem é a vez: `"w"` (brancas) ou `"b"` (pretas).
+    /// Side to move: `"w"` (White) or `"b"` (Black).
     pub active_color: String,
-    /// Direitos de roque (`"KQkq"`, `"Kq"`, `"-"`...).
+    /// Castling rights (`"KQkq"`, `"Kq"`, `"-"`...).
     pub castling: String,
-    /// Casa de en passant (`"e3"`) ou `"-"`.
+    /// En passant square (`"e3"`) or `"-"`.
     pub en_passant: String,
-    /// Meio-lances desde a última captura ou avanço de peão.
+    /// Halfmoves since the last capture or pawn move.
     pub halfmove: u32,
-    /// Número do lance.
+    /// Fullmove number.
     pub fullmove: u32,
 }
 
@@ -21,15 +21,15 @@ impl Default for FenFields {
     }
 }
 
-/// Monta a parte de posição do FEN a partir das 64 casas, de a8 a h1.
+/// Builds the piece-placement field of the FEN from the 64 squares, a8 to h1.
 ///
-/// `None` é casa vazia. Exemplo de saída: `rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR`.
+/// `None` is an empty square. Example output: `rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR`.
 ///
 /// # Panics
 ///
-/// Se `squares` não tiver exatamente 64 casas.
+/// If `squares` does not have exactly 64 entries.
 pub fn position(squares: &[Option<char>]) -> String {
-    assert_eq!(squares.len(), 64, "são necessárias 64 casas");
+    assert_eq!(squares.len(), 64, "64 squares are required");
     let mut rows = Vec::with_capacity(8);
     for rank in squares.chunks(8) {
         let mut row = String::new();
@@ -54,7 +54,7 @@ pub fn position(squares: &[Option<char>]) -> String {
     rows.join("/")
 }
 
-/// FEN completo: posição + vez + roque + en passant + contadores.
+/// The complete FEN: placement, side to move, castling, en passant and counters.
 pub fn full(squares: &[Option<char>], fields: &FenFields) -> String {
     format!(
         "{} {} {} {} {} {}",

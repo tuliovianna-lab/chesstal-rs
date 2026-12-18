@@ -1,4 +1,4 @@
-//! Mede só a inferência (sem pré-processamento) com 1 thread e com todos os núcleos.
+//! Measures inference time per board with 1, 4, 8 and 16 threads.
 use chesstal::{Image, PieceRecognizer};
 use std::time::Instant;
 
@@ -12,6 +12,6 @@ fn main() {
         for _ in 0..10 {
             rec.classify_indices(&squares).unwrap();
         }
-        println!("{threads:>2} threads: {:.1} ms por tabuleiro", t.elapsed().as_secs_f64() * 100.0);
+        println!("{threads:>2} threads: {:.1} ms per board", t.elapsed().as_secs_f64() * 100.0);
     }
 }
